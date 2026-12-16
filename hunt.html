@@ -352,3 +352,100 @@ clrOrn(); startQuiz();
 </script>
 </body>
 </html>
+<script>
+(function(){
+  var cv = document.getElementById('c1');
+  if(!cv) return;
+  var ctx = cv.getContext('2d');
+  var cur = 0, solved = false;
+
+  var levels = [
+    {name:'Удмуртский ромб', bug:{x:330,y:250,r:65}, explain:'Правый внутренний ромб сдвинут — «обереговая ошибка»: мастера намеренно нарушали симметрию, чтобы узор выглядел живым.'},
+    {name:'Витраж-роза', bug:{x:250,y:100,r:60}, explain:'Один луч повёрнут иначе — так витражные мастера создавали ощущение движения света.'},
+    {name:'Снежинка', bug:{x:370,y:180,r:60}, explain:'Одна ветвь короче — в природе это случайность роста кристалла.'},
+    {name:'Фасад с колоннами', bug:{x:410,y:250,r:65}, explain:'Крайняя колонна сдвинута — архитекторы нарушают симметрию, чтобы здание вписалось в рельеф.'},
+    {name:'Удмуртский зигзаг', bug:{x:330,y:310,r:60}, explain:'Один зубец короче — в народном узоре это знак-оберег.'}
+  ];
+
+  function bg(){
+    ctx.fillStyle='#120c0a'; ctx.fillRect(0,0,500,500);
+    ctx.strokeStyle='rgba(217,164,65,.15)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(250,0); ctx.lineTo(250,500); ctx.moveTo(0,250); ctx.lineTo(500,250); ctx.stroke();
+  }
+
+  function draw(i){
+    bg(); solved=false;
+    var L=levels[i];
+    ctx.save(); ctx.translate(250,250);
+    if(L.name==='Удмуртский ромб'){
+      ctx.strokeStyle='#c8372d'; ctx.lineWidth=4;
+      ctx.beginPath(); ctx.moveTo(0,-160); ctx.lineTo(120,0); ctx.lineTo(0,160); ctx.lineTo(-120,0); ctx.closePath(); ctx.stroke();
+      ctx.strokeStyle='#d9a441'; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.moveTo(0,-100); ctx.lineTo(80,0); ctx.lineTo(0,100); ctx.lineTo(-80,0); ctx.closePath(); ctx.stroke();
+      ctx.strokeStyle='#e04b3a'; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.moveTo(50,-30); ctx.lineTo(100,20); ctx.lineTo(50,70); ctx.lineTo(0,20); ctx.closePath(); ctx.stroke();
+    } else if(L.name==='Витраж-роза'){
+      for(var k=0;k<12;k++){
+        ctx.save(); ctx.rotate(k*Math.PI/6);
+        ctx.strokeStyle='#d9a441'; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,-180); ctx.stroke();
+        if(k===3){ ctx.strokeStyle='#e04b3a'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(0,-60); ctx.lineTo(0,-120); ctx.stroke(); }
+        ctx.restore();
+      }
+      ctx.strokeStyle='#c8372d'; ctx.beginPath(); ctx.arc(0,0,50,0,Math.PI*2); ctx.stroke();
+    } else if(L.name==='Снежинка'){
+      for(var k=0;k<6;k++){
+        ctx.save(); ctx.rotate(k*Math.PI/3);
+        ctx.strokeStyle='#f7efe2'; ctx.lineWidth=4;
+        ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,-170); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-40,-90); ctx.lineTo(0,-110); ctx.lineTo(40,-90); ctx.stroke();
+        if(k===1){ ctx.strokeStyle='#e04b3a'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(0,-170); ctx.lineTo(0,-120); ctx.stroke(); }
+        ctx.restore();
+      }
+    } else if(L.name==='Фасад с колоннами'){
+      for(var i=-2;i<=2;i++){
+        ctx.strokeStyle='#d9a441'; ctx.lineWidth=4;
+        var off=(i===2)?10:0;
+        ctx.beginPath(); ctx.moveTo(i*60+off,-150); ctx.lineTo(i*60+off,150); ctx.stroke();
+      }
+      ctx.strokeStyle='#c8372d'; ctx.lineWidth=5;
+      ctx.beginPath(); ctx.moveTo(-160,-150); ctx.lineTo(160,-150); ctx.stroke();
+    } else if(L.name==='Удмуртский зигзаг'){
+      ctx.strokeStyle='#c8372d'; ctx.lineWidth=4;
+      for(var j=-2;j<=2;j++){
+        var len=(j===2)?80:120;
+        ctx.beginPath(); ctx.moveTo(j*60,-len); ctx.lineTo(j*60+30,0); ctx.lineTo(j*60,len); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  cv.onclick = function(e){
+    if(solved) return;
+    var r=cv.getBoundingClientRect();
+    var x=(e.clientX-r.left)*(cv.width/r.width);
+    var y=(e.clientY-r.top)*(cv.height/r.height);
+    var L=levels[cur], dx=x-L.bug.x, dy=y-L.bug.y;
+    if(dx*dx+dy*dy <= L.bug.r*L.bug.r){
+      solved=true;
+      ctx.fillStyle='rgba(56,217,169,.28)';
+      ctx.fillRect(L.bug.x-L.bug.r, L.bug.y-L.bug.r, L.bug.r*2, L.bug.r*2);
+      document.getElementById('huntResult').textContent='Нашли!';
+      document.getElementById('huntExplain').textContent=L.explain;
+    } else {
+      document.getElementById('huntResult').textContent='Пока мимо';
+      document.getElementById('huntExplain').textContent='Ищите деталь, которая выбивается из симметрии.';
+    }
+  };
+
+  document.getElementById('nextHunt').onclick=function(){
+    cur=(cur+1)%levels.length;
+    document.getElementById('huntResult').textContent='—';
+    document.getElementById('huntExplain').textContent='Нажмите на деталь, которая нарушает симметрию.';
+    document.getElementById('huntTitle').textContent='Узор '+(cur+1)+' из '+levels.length+': найдите асимметрию';
+    draw(cur);
+  };
+
+  draw(0);
+})();
+</script>
