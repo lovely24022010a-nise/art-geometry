@@ -422,5 +422,109 @@ $('rB').onclick=startQuiz;
 clrOrn(); img=makeDemo('rhomb'); scan(); startQuiz();
 })();
 </script>
+  <script>
+(function(){
+  var c1=document.getElementById('c1');
+  if(!c1) return;
+  var x1=c1.getContext('2d'), img=null, heatOn=false;
+  var $=function(id){return document.getElementById(id);};
+
+  function drawBase(){
+    if(!img)return false;
+    var W=c1.width,H=c1.height;
+    x1.clearRect(0,0,W,H); x1.fillStyle='#120c0a'; x1.fillRect(0,0,W,H);
+    var iw=img.naturalWidth||img.width||0, ih=img.naturalHeight||img.height||0;
+    if(!iw||!ih)return false;
+    var s=Math.min(W/iw,H/ih);
+    x1.drawImage(img,(W-iw*s)/2,(H-ih*s)/2,iw*s,ih*s);
+    return true;
+  }
+  function getData(){ if(!drawBase())return null; try{return x1.getImageData(0,0,c1.width,c1.height);}catch(e){return null;} }
+  function symScore(data,W,H,axisX){
+    var d=data.data,sum=0,cnt=0,maxD=Math.sqrt(3)*255;
+    for(var y=0;y<H;y+=2)for(var x=0;x<W;x+=2){
+      var mx=2*axisX-x;
+      if(mx>=0&&mx<W){
+        var i=(y*W+x)*4,j=(y*W+mx)*4;
+        var dr=d[i]-d[j],dg=d[i+1]-d[j+1],db=d[i+2]-d[j+2];
+        sum+=Math.sqrt(dr*dr+dg*dg+db*db); cnt++;
+      }
+    }
+    var avg=cnt?sum/cnt:0;
+    return Math.max(0,100*(1-avg/(maxD*0.55)));
+  }
+  function drawHeat(data,W,H,axisX){
+    var d=data.data,maxD=Math.sqrt(3)*255;
+    var heat=x1.createImageData(W,H),hd=heat.data;
+    for(var y=0;y<H;y++)for(var x=0;x<W;x++){
+      var mx=2*axisX-x,i=(y*W+x)*4;
+      if(mx>=0&&mx<W){
+        var j=(y*W+mx)*4;
+        var dr=d[i]-d[j],dg=d[i+1]-d[j+1],db=d[i+2]-d[j+2];
+        var dist=Math.sqrt(dr*dr+dg*dg+db*db);
+        var t=Math.min(1,dist/maxD*2.2);
+        hd[i]=Math.round(255*t); hd[i+1]=Math.round(255*(1-t)); hd[i+2]=40; hd[i+3]=220;
+      }else{hd[i]=60;hd[i+1]=60;hd[i+2]=90;hd[i+3]=60;}
+    }
+    var tc=document.createElement('canvas'); tc.width=W; tc.height=H;
+    tc.getContext('2d').putImageData(heat,0,0);
+    x1.globalAlpha=0.55; x1.drawImage(tc,0,0); x1.globalAlpha=1;
+  }
+  function makeDemo(type){
+    var c=document.createElement('canvas'); c.width=600; c.height=400;
+    var g=c.getContext('2d'); g.fillStyle='#1a1210'; g.fillRect(0,0,600,400);
+    if(type==='rhomb'){
+      g.fillStyle='#c8372d'; g.beginPath(); g.moveTo(300,60); g.lineTo(380,200); g.lineTo(300,340); g.lineTo(220,200); g.closePath(); g.fill();
+      g.fillStyle='#d9a441'; g.beginPath(); g.arc(240,150,30,0,Math.PI*2); g.arc(360,150,30,0,Math.PI*2); g.fill();
+      g.fillStyle='#f7efe2'; g.beginPath(); g.arc(300,260,18,0,Math.PI*2); g.fill();
+    }else{
+      g.translate(300,200);
+      for(var i=0;i<6;i++){ g.save(); g.rotate(i*Math.PI/3); g.strokeStyle='#f7efe2'; g.lineWidth=4; g.beginPath(); g.moveTo(0,0); g.lineTo(0,-140); g.stroke(); g.beginPath(); g.moveTo(-30,-70); g.lineTo(0,-90); g.lineTo(30,-70); g.stroke(); g.restore(); }
+      g.fillStyle='#d9a441'; g.beginPath(); g.arc(0,0,14,0,Math.PI*2); g.fill();
+    }
+    return c;
+  }
+  function scan(){
+    var f=$('formula'), e=$('explain');
+    if(!img){ e.textContent='Сначала загрузите фото или пример.'; return; }
+    var data=getData(); if(!data){ e.textContent='Не удалось прочитать пиксели.'; return; }
+    var W=c1.width,H=c1.height;
+    var axisX=Math.round(W*(parseInt($('axS').value,10)/100));
+    var vert=symScore(data,W,H,axisX);
+    if(heatOn) drawHeat(data,W,H,axisX);
+    var parts=[];
+    if(vert>75) parts.push('осевая симметрия');
+    f.textContent=parts.length?parts.join(', '):'симметрия не выражена';
+    e.textContent='Индекс по оси: '+vert.toFixed(0)+'%.';
+  }
+
+  $('demoB').onclick=function(){ img=makeDemo('rhomb'); scan(); };
+  $('snowB').onclick=function(){ img=makeDemo('snow'); scan(); };
+  $('axS').oninput=function(){ $('axV').textContent=this.value+'%'; scan(); };
+  $('scanB').onclick=scan;
+
+  var ctrl=document.querySelector('#t1 .ctrl');
+  if(ctrl && !$('findBestAxis')){
+    var b1=document.createElement('button'); b1.className='act gld'; b1.id='findBestAxis'; b1.textContent='Найти лучшую ось'; ctrl.appendChild(b1);
+    b1.onclick=function(){
+      if(!img)return;
+      var W=c1.width,best=-1,bx=W/2;
+      for(var x=Math.round(W*0.2);x<=Math.round(W*0.8);x+=8){
+        drawBase(); var data=getData(); if(!data)return;
+        var s=symScore(data,W,H,x);
+        if(s>best){best=s;bx=x;}
+      }
+      var pct=Math.round(bx/W*100); $('axS').value=pct; $('axV').textContent=pct+'%'; scan();
+    };
+  }
+  if(ctrl && !$('toggleHeat')){
+    var b2=document.createElement('button'); b2.className='act grn'; b2.id='toggleHeat'; b2.textContent='Включить тепловую карту'; ctrl.appendChild(b2);
+    b2.onclick=function(){ heatOn=!heatOn; this.textContent=heatOn?'Выключить тепловую карту':'Включить тепловую карту'; scan(); };
+  }
+
+  img=makeDemo('rhomb');
+  scan();
+})();
+</script>
 </body>
 </html>
