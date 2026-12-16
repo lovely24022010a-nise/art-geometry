@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Геометрия искусства</title>
+<style>
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#0f1226;color:#eef1ff}
+  header{padding:16px;text-align:center}
+  h1{margin:0 0 6px;font-size:24px;color:#8f9bff}
+  header p{margin:0;color:#a8b0d8;font-size:13px}
+  .tabs{display:flex;gap:8px;justify-content:center;padding:8px;flex-wrap:wrap}
+  .tab-btn{border:1px solid #3a4180;background:#1a1f3c;color:#eef1ff;
+           padding:10px 14px;border-radius:999px;cursor:pointer;font-size:13px}
+  .tab-btn.active{background:#6c7bff;border-color:#6c7bff}
+  .panel{display:none;background:#1a1f3c;border:1px solid #2e3568;
+         border-radius:16px;padding:14px;margin:12px}
+  .panel.active{display:block}
+  label{font-size:13px;color:#a8b0d8;display:block;margin-top:10px}
+  input[type=range]{width:100%}
+  button.action{width:100%;border:none;border-radius:12px;padding:12px;
+                font-size:15px;margin-top:10px;cursor:pointer;color:#fff;background:#6c7bff}
+  button.action.secondary{background:#2e3568}
+  button.action.green{background:#38d9a9;color:#06231b}
+  .canvas-wrap{background:#0b0e20;border:1px solid #2e3568;border-radius:14px;
+               margin-top:12px;overflow:hidden}
+  canvas{width:100%;display:block;touch-action:none}
+  .metric{font-size:26px;font-weight:bold;color:#38d9a9;min-height:30px}
+  .hint{font-size:12px;color:#a8b0d8}
+  .error{background:#4a1f2a;border:1px solid #ff6b6b;color:#ffd0d0;
+         padding:10px;border-radius:10px;font-size:13px;margin-top:10px;display:none}
+  .quiz-q{background:#232a52;border:1px solid #343c78;border-radius:14px;
+          padding:12px;margin-bottom:12px}
+  .option{padding:10px;margin:6px 0;border:1px solid #3a4180;border-radius:10px;
+          cursor:pointer;font-size:14px}
+  .option.correct{background:#1f5c4a;border-color:#38d9a9}
+  .option.wrong{background:#5c1f2a;border-color:#ff6b6b}
+  .feedback{font-size:13px;color:#a8b0d8;margin-top:6px}
+  .score{font-size:20px;font-weight:bold;color:#38d9a9;margin-top:10px}
+</style>
+</head>
+<body>
+<header><h1>Геометрия искусства</h1></header>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="1">1. Детектор симметрии</button>
+  <button class="tab-btn" data-tab="2">2. Конструктор орнаментов</button>
+  <button class="tab-btn" data-tab="3">3. Тест</button>
+</div>
+
+<div class="panel active" id="tab1">
+  <label>Загрузите фото</label>
+  <input type="file" id="photoInput" accept="image/*">
+  <div class="error" id="photoError"></div>
+  <button class="action secondary" id="loadDemoBtn">Загрузить пример</button>
+  <label>Сдвиг оси: <span id="axisVal">50%</span></label>
+  <input type="range" id="axisSlider" min="10" max="90" value="50">
+  <button class="action green" id="toggleHeat">Включить тепловую карту</button>
+  <div style="margin-top:12px;background:#2e3568;border-radius:999px;padding:4px 10px;
+              display:inline-block;font-size:12px;color:#a8b0d8">Индекс симметрии</div>
+  <div class="metric" id="symIndex">—</div>
+  <div class="canvas-wrap"><canvas id="symCanvas" width="600" height="400"></canvas></div>
+</div>
+
+<div class="panel" id="tab2">
+  <label>Оси:</label>
+  <select id="axisCount" style="width:100%;padding:10px;border-radius:10px;
+          background:#232a52;color:#eef1ff;border:1px solid #3a4180">
+    <option value="2">2</option><option value="4" selected>4</option>
+    <option value="6">6</option><option value="8">8</option>
+  </select>
+  <label>Режим:</label>
+  <select id="mirrorMode" style="width:100%;padding:10px;border-radius:10px;
+          background:#232a52;color:#eef1ff;border:1px solid #3a4180">
+    <option value="kaleido" selected>Калейдоскоп</option>
+    <option value="mirror">Только зеркало</option>
+    <option value="rotate">Только поворот</option>
+  </select>
+  <label>Толщина: <span id="brushVal">6</span></label>
+  <input type="range" id="brushSize" min="2" max="24" value="6">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" id="palette"></div>
+  <button class="action secondary" id="clearOrnament">Очистить</button>
+  <button class="action green" id="downloadOrnament">Скачать рисунок</button>
+  <div class="canvas-wrap"><canvas id="ornamentCanvas" width="600" height="600"></canvas></div>
+</div>
+
+<div class="panel" id="tab3">
+  <div id="quizContainer"></div>
+  <div class="score" id="quizScore"></div>
+</div>
+
+<script>
+window.onload = function(){
+  try{
+    var tabBtns = document.querySelectorAll('.tab-btn');
+    var panels = document.querySelectorAll('.panel');
+    for(var i=0;i<tabBtns.length;i++){
+      (function(btn){
+        btn.addEventListener('click', function(){
+          for(var k=0;k<tabBtns.length;k++) tabBtns[k].classList.remove('active');
+          for(var k=0;k<panels.length;k++) panels[k].classList.remove('active');
+          btn.classList.add('active');
+          document.getElementById('tab'+btn.getAttribute('data-tab')).classList.add('active');
+        });
+      })(tabBtns[i]);
+    }
+
+    var symCanvas = document.getElementById('symCanvas');
+    var symCtx = symCanvas.getContext('2d');
+    var baseImage = null, heatOn = false;
+
+    function drawBase(){
+      if(!baseImage) return false;
+      var W=symCanvas.width,H=symCanvas.height;
+      symCtx.clearRect(0,0,W,H);
+      symCtx.fillStyle='#0b0e20'; symCtx.fillRect(0,0,W,H);
+      var iw=baseImage.naturalWidth||baseImage.width||0;
+      var ih=baseImage.naturalHeight||baseImage.height||0;
+      if(!iw||!ih) return false;
+      var s=Math.min(W/iw,H/ih);
+      symCtx.drawImage(baseImage,(W-iw*s)/2,(H-ih*s)/2,iw*s,ih*s);
+      return true;
+    }
+
+    function computeSymmetry(){
+      var idxEl=document.getElementById('symIndex');
+      if(!baseImage){ idxEl.textContent='—'; drawBase(); return; }
+      if(!drawBase()){ idxEl.textContent='—'; return; }
+      var W=symCanvas.width,H=symCanvas.height;
+      var axisX=Math.round(W*(parseInt(document.getElementById('axisSlider').value,10)/100));
+      var imgData;
+      try{ imgData=symCtx.getImageData(0,0,W,H); }
+      catch(e){ idxEl.textContent='—'; return; }
+      var d=imgData.data,sum=0,cnt=0,maxD=Math.sqrt(3)*255;
+      var heat=symCtx.createImageData(W,H), hd=heat.data;
+      for(var y=0;y<H;y++)for(var x=0;x<W;x++){
+        var mx=2*axisX-x, i=(y*W+x)*4;
+        if(mx>=0&&mx<W){
+          var j=(y*W+mx)*4;
+          var dr=d[i]-d[j],dg=d[i+1]-d[j+1],db=d[i+2]-d[j+2];
+          var dist=Math.sqrt(dr*dr+dg*dg+db*db);
+          sum+=dist; cnt++;
+          var t=Math.min(1,dist/maxD*2.2);
+          hd[i]=Math.round(255*t); hd[i+1]=Math.round(255*(1-t));
+          hd[i+2]=40; hd[i+3]=220;
+        }else{ hd[i]=60;hd[i+1]=60;hd[i+2]=90;hd[i+3]=60; }
+      }
+      var avg=cnt?sum/cnt:0;
+      idxEl.textContent=Math.max(0,100*(1-avg/(maxD*0.55))).toFixed(1)+'%';
+      symCtx.strokeStyle='rgba(255,255,255,.85)'; symCtx.lineWidth=2;
+      symCtx.setLineDash([8,6]);
+      symCtx.beginPath(); symCtx.moveTo(axisX,0); symCtx.lineTo(axisX,H); symCtx.stroke();
+      symCtx.setLineDash([]);
+      if(heatOn){
+        var tc=document.createElement('canvas'); tc.width=W; tc.height=H;
+        tc.getContext('2d').putImageData(heat,0,0);
+        symCtx.globalAlpha=0.55; symCtx.drawImage(tc,0,0); symCtx.globalAlpha=1;
+      }
+    }
+
+    function makeDemo(){
+      var c=document.createElement('canvas'); c.width=600; c.height=400;
+      var g=c.getContext('2d');
+      g.fillStyle='#101430'; g.fillRect(0,0,600,400);
+      g.fillStyle='#6c7bff';
+      g.beginPath(); g.moveTo(300,60); g.lineTo(380,200);
+      g.lineTo(300,340); g.lineTo(220,200); g.closePath(); g.fill();
+      g.fillStyle='#38d9a9';
+      g.beginPath(); g.arc(240,150,30,0,Math.PI*2); g.arc(360,150,30,0,Math.PI*2); g.fill();
+      g.fillStyle='#ff6b6b';
+      g.beginPath(); g.arc(300,260,18,0,Math.PI*2); g.fill();
+      return c;
+    }
+
+    document.getElementById('loadDemoBtn').addEventListener('click',function(){
+      baseImage=makeDemo(); computeSymmetry();
+    });
+    document.getElementById('axisSlider').addEventListener('input',function(){
+      document.getElementById('axisVal').textContent=this.value+'%';
+      computeSymmetry();
+    });
+    document.getElementById('toggleHeat').addEventListener('click',function(){
+      heatOn=!heatOn;
+      this.textContent=heatOn?'Выключить тепловую карту':'Включить тепловую карту';
+      computeSymmetry();
+    });
+    document.getElementById('photoInput').addEventListener('change',function(e){
+      var f=e.target.files&&e.target.files[0];
+      if(!f) return;
+      var r=new FileReader();
+      r.onload=function(ev){
+        var img=new Image();
+        img.onload=function(){ baseImage=img; computeSymmetry(); };
+        img.onerror=function(){
+          var er=document.getElementById('photoError');
+          er.textContent='Формат не поддерживается.'; er.style.display='block';
+        };
+        img.src=ev.target.result;
+      };
+      r.readAsDataURL(f);
+    });
+
+    var ornCanvas=document.getElementById('ornamentCanvas');
+    var ornCtx=ornCanvas.getContext('2d');
+    var curColor='#6c7bff', drawing=false, lastP=null;
+
+    (function(){
+      var colors=['#6c7bff','#38d9a9','#ff6b6b','#ffd166','#c77dff','#4cc9f0','#ffffff'];
+      var pal=document.getElementById('palette');
+      for(var i=0;i<colors.length;i++){
+        (function(col){
+          var sw=document.createElement('div');
+          sw.style.width='28px'; sw.style.height='28px';
+          sw.style.borderRadius='50%'; sw.style.background=col;
+          sw.style.border='2px solid '+(col==='#6c7bff'?'#fff':'#ffffff33');
+          sw.style.cursor='pointer';
+          sw.addEventListener('click',function(){
+            curColor=col;
+            for(var k=0;k<pal.children.length;k++) pal.children[k].style.border='2px solid #ffffff33';
+            sw.style.border='2px solid #fff';
+          });
+          pal.appendChild(sw);
+        })(colors[i]);
+      }
+    })();
+
+    function clearOrnament(){
+      ornCtx.fillStyle='#0b0e20';
+      ornCtx.fillRect(0,0,ornCanvas.width,ornCanvas.height);
+      ornCtx.strokeStyle='rgba(255,255,255,.08)'; ornCtx.lineWidth=1;
+      ornCtx.beginPath();
+      ornCtx.moveTo(ornCanvas.width/2,0); ornCtx.lineTo(ornCanvas.width/2,ornCanvas.height);
+      ornCtx.moveTo(0,ornCanvas.height/2); ornCtx.lineTo(ornCanvas.width,ornCanvas.height/2);
+      ornCtx.stroke();
+    }
+
+    function transformPoint(px,py,cx,cy,angle,reflect){
+      var x=px-cx,y=py-cy;
+      if(reflect) x=-x;
+      var cs=Math.cos(angle),sn=Math.sin(angle);
+      return {x:x*cs-y*sn+cx,y:x*sn+y*cs+cy};
+    }
+
+    function drawSegment(x1,y1,x2,y2){
+      var W=ornCanvas.width,H=ornCanvas.height,cx=W/2,cy=H/2;
+      var n=parseInt(document.getElementById('axisCount').value,10);
+      var mode=document.getElementById('mirrorMode').value;
+      var size=parseInt(document.getElementById('brushSize').value,10);
+      ornCtx.strokeStyle=curColor; ornCtx.lineWidth=size;
+      ornCtx.lineCap='round'; ornCtx.lineJoin='round';
+      var baseA=Math.PI*2/n;
+      for(var i=0;i<n;i++){
+        var a=i*baseA;
+        if(mode==='kaleido'){
+          var p1=transformPoint(x1,y1,cx,cy,a,false);
+          var p2=transformPoint(x2,y2,cx,cy,a,false);
+          ornCtx.beginPath(); ornCtx.moveTo(p1.x,p1.y); ornCtx.lineTo(p2.x,p2.y); ornCtx.stroke();
+          p1=transformPoint(x1,y1,cx,cy,a,true);
+          p2=transformPoint(x2,y2,cx,cy,a,true);
+          ornCtx.beginPath(); ornCtx.moveTo(p1.x,p1.y); ornCtx.lineTo(p2.x,p2.y); ornCtx.stroke();
+        } else if(mode==='mirror'){
+          var q1=transformPoint(x1,y1,cx,cy,0,true);
+          var q2=transformPoint(x2,y2,cx,cy,0,true);
+          ornCtx.beginPath(); ornCtx.moveTo(q1.x,q1.y); ornCtx.lineTo(q2.x,q2.y); ornCtx.stroke();
+          ornCtx.beginPath(); ornCtx.moveTo(x1,y1); ornCtx.lineTo(x2,y2); ornCtx.stroke();
+        } else {
+          var r1=transformPoint(x1,y1,cx,cy,a,false);
+          var r2=transformPoint(x2,y2,cx,cy,a,false);
+          ornCtx.beginPath(); ornCtx.moveTo(r1.x,r1.y); ornCtx.lineTo(r2.x,r2.y); ornCtx.stroke();
+        }
+      }
+    }
+
+    function getOrnPoint(e){
+      var r=ornCanvas.getBoundingClientRect();
+      var sx=ornCanvas.width/r.width, sy=ornCanvas.height/r.height;
+      var cx,cy;
+      if(e.touches&&e.touches[0]){ cx=e.touches[0].clientX; cy=e.touches[0].clientY; }
+      else { cx=e.clientX; cy=e.clientY; }
+      return {x:(cx-r.left)*sx,y:(cy-r.top)*sy};
+    }
+
+    function ornStart(e){ e.preventDefault(); drawing=true; lastP=getOrnPoint(e);
+      drawSegment(lastP.x,lastP.y,lastP.x+0.01,lastP.y+0.01); }
+    function ornMove(e){ if(!drawing) return; e.preventDefault();
+      var p=getOrnPoint(e); if(lastP) drawSegment(lastP.x,lastP.y,p.x,p.y); lastP=p; }
+    function ornEnd(){ if(!drawing) return; drawing=false; lastP=null; }
+
+    ornCanvas.addEventListener('mousedown',ornStart);
+    ornCanvas.addEventListener('mousemove',ornMove);
+    window.addEventListener('mouseup',ornEnd);
+    ornCanvas.addEventListener('touchstart',ornStart,{passive:false});
+    ornCanvas.addEventListener('touchmove',ornMove,{passive:false});
+    window.addEventListener('touchend',ornEnd);
+
+    document.getElementById('clearOrnament').addEventListener('click',clearOrnament);
+    document.getElementById('downloadOrnament').addEventListener('click',function(){
+      try{
+        var a=document.createElement('a');
+        a.download='ornament.png';
+        a.href=ornCanvas.toDataURL('image/png');
+        a.click();
+      }catch(e){ alert('Не удалось скачать'); }
+    });
+    document.getElementById('brushSize').addEventListener('input',function(){
+      document.getElementById('brushVal').textContent=this.value;
+    });
+
+    var quiz=[
+      {q:'Какая фигура имеет осевую симметрию?',o:['Разносторонний','Равнобедренный','Параллелограмм','Четырёхугольник'],c:1,e:'Равнобедренный симметричен относительно высоты.'},
+      {q:'Центральная симметрия — это...',o:['Отражение','Поворот на 180°','Поворот на 90°','Сдвиг'],c:1,e:'Поворот на 180° вокруг центра.'},
+      {q:'Сколько осей у квадрата?',o:['1','2','4','8'],c:2,e:'4 оси.'},
+      {q:'Поворотная симметрия порядка 6 — угол?',o:['30°','45°','60°','90°'],c:2,e:'360°/6=60°.'},
+      {q:'Центрально-симметричная фигура:',o:['Всегда есть ось','Центр — середина AA\'','Не окружность','Треугольник'],c:1,e:'Центр — середина отрезка.'}
+    ];
+    var answered=0,score=0;
+    function renderQuiz(){
+      var c=document.getElementById('quizContainer');
+      c.innerHTML=''; answered=0; score=0;
+      document.getElementById('quizScore').textContent='';
+      for(var i=0;i<quiz.length;i++){
+        (function(item,qi){
+          var qDiv=document.createElement('div'); qDiv.className='quiz-q';
+          var h=document.createElement('h3'); h.textContent=(qi+1)+'. '+item.q;
+          h.style.margin='0 0 8px'; h.style.fontSize='15px'; qDiv.appendChild(h);
+          for(var j=0;j<item.o.length;j++){
+            (function(oi){
+              var opt=document.createElement('div'); opt.className='option';
+              opt.textContent=item.o[oi];
+              opt.addEventListener('click',function(){
+                if(qDiv.getAttribute('data-done')) return;
+                qDiv.setAttribute('data-done','1'); answered++;
+                var opts=qDiv.getElementsByClassName('option');
+                for(var k=0;k<opts.length;k++) opts[k].style.pointerEvents='none';
+                if(oi===item.c){ opt.className='option correct'; score++; }
+                else { opt.className='option wrong';
+                  if(opts[item.c]) opts[item.c].className='option correct'; }
+                var fb=document.createElement('div'); fb.className='feedback';
+                fb.textContent=(oi===item.c?'Верно! ':'Неверно. ')+item.e;
+                qDiv.appendChild(fb);
+                if(answered===quiz.length)
+                  document.getElementById('quizScore').textContent='Результат: '+score+' из '+quiz.length;
+              });
+              qDiv.appendChild(opt);
+            })(j);
+          }
+          c.appendChild(qDiv);
+        })(quiz[i],i);
+      }
+    }
+
+    clearOrnament();
+    baseImage=makeDemo();
+    computeSymmetry();
+    renderQuiz();
+  }catch(err){
+    document.body.insertAdjacentHTML('afterbegin',
+      '<div style="background:#5c1f2a;color:#ffd0d0;padding:10px;font-size:13px">Ошибка JS: '+err.message+'</div>');
+  }
+};
+</script>
+</body>
+</html>
