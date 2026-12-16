@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Геометрия искусства • Удмуртский орнамент</title>
+<title>Геометрия искусства • Сканер</title>
 <style>
 :root{--bg:#1a1210;--p:#2b1d18;--p2:#3a2820;--t:#f5e9d8;--m:#c9b39a;--r:#c8372d;--r2:#e04b3a;--g:#d9a441;--w:#f7efe2;--l:#5a3d2e}
 *{box-sizing:border-box}
@@ -32,7 +32,7 @@ button.act.grn{background:linear-gradient(135deg,#7a8a2e,#56651f)}
 button.act.gld{background:linear-gradient(135deg,var(--g),#a87b1f);color:#2a1a0a}
 .cw{background:#120c0a;border:1px solid var(--l);border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:200px;margin-top:10px}
 canvas{max-width:100%;height:auto;display:block;touch-action:none}
-.metric{font-size:28px;font-weight:700;color:var(--g);min-height:34px}
+.metric{font-size:22px;font-weight:700;color:var(--g);min-height:30px}
 .hint{font-size:12px;color:var(--m);line-height:1.4}
 .badge{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--p2);font-size:12px;color:var(--m);border:1px solid var(--l)}
 .err{background:#4a1f1a;border:1px solid var(--r2);color:#ffd8d2;padding:8px;border-radius:8px;font-size:12px;display:none;margin-top:6px}
@@ -43,7 +43,7 @@ canvas{max-width:100%;height:auto;display:block;touch-action:none}
 .sw.active{border-color:#fff;transform:scale(1.1)}
 .motifs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .mb{background:var(--p2);border:1px solid var(--l);color:var(--t);border-radius:9px;padding:7px 10px;font-size:13px;cursor:pointer;font-family:inherit}
-.stitle{font-size:14px;color:var(--g);margin:10px 0 4px;border-bottom:1px dashed var(--l);padding-bottom:3px}
+.stitle{font-size:14px;color:var(--g);margin:12px 0 6px;border-bottom:1px dashed var(--l);padding-bottom:3px}
 .q{background:var(--p2);border:1px solid var(--l);border-radius:14px;padding:13px;margin-bottom:10px}
 .q h3{margin:0 0 8px;font-size:15px;color:var(--w)}
 .opt{padding:9px;margin:5px 0;border-radius:9px;border:1px solid var(--l);cursor:pointer;font-size:14px;background:#2f1f19}
@@ -56,16 +56,23 @@ canvas{max-width:100%;height:auto;display:block;touch-action:none}
 .grd{font-size:25px;font-weight:700;color:var(--w);margin-top:4px}
 .grd span{color:var(--g)}
 footer{text-align:center;color:var(--m);font-size:12px;padding:14px;font-style:italic}
+.cards{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.card{flex:1 1 250px;background:var(--p2);border:1px solid var(--l);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:7px}
+.card h4{margin:0;font-size:14px;color:var(--g)}
+.card .sub{font-size:11px;color:var(--m);text-transform:uppercase;letter-spacing:.5px}
+.card p{margin:0;font-size:12px;color:var(--t);line-height:1.4}
+.card canvas{background:#120c0a;border-radius:10px;border:1px solid var(--l);width:100%;height:auto}
+.qmark{font-size:11px;color:var(--g);font-style:italic}
 </style>
 </head>
 <body>
 <header>
   <div class="orn"></div>
   <h1>Геометрия <span>искусства</span></h1>
-  <p>Симметрия, удмуртский орнамент и поворот — урок для 8 класса</p>
+  <p>Сканер арт-аналогов, удмуртский орнамент и квест — 8 класс</p>
 </header>
 <div class="tabs">
-  <button class="tb active" data-t="1">1. Детектор симметрии</button>
+  <button class="tb active" data-t="1">1. Сканер арт-аналогов</button>
   <button class="tb" data-t="2">2. Мастерская орнамента</button>
   <button class="tb" data-t="3">3. Геометрический квест</button>
 </div>
@@ -74,21 +81,23 @@ footer{text-align:center;color:var(--m);font-size:12px;padding:14px;font-style:i
     <div class="row">
       <div class="col">
         <div class="ctrl">
-          <label>Загрузите фото (или пример)</label>
+          <label>Сфотографируйте чертёж (ромб, снежинку, звезду) или выберите пример</label>
           <input type="file" id="fIn" accept="image/*">
           <div class="err" id="fErr"></div>
-          <button class="act sec" id="demoB">Загрузить пример</button>
-          <label>Сдвиг оси: <span id="axV">50%</span></label>
+          <button class="act sec" id="demoB">Пример: ромб с осями</button>
+          <button class="act gld" id="snowB">Пример: снежинка</button>
+          <label>Сдвиг вертикальной оси: <span id="axV">50%</span></label>
           <input type="range" id="axS" min="10" max="90" value="50">
-          <button class="act gld" id="bestB">Найти лучшую ось</button>
-          <button class="act grn" id="heatB">Включить тепловую карту</button>
-          <div class="badge">Индекс симметрии</div>
-          <div class="metric" id="symI">—</div>
-          <div class="hint" id="symH">Сравнение RGB-пикселей слева и справа от оси. Чем ближе к 100% — тем симметричнее.</div>
+          <button class="act grn" id="scanB">Определить формулу</button>
+          <div class="badge">Формула рисунка</div>
+          <div class="metric" id="formula">—</div>
+          <div class="hint" id="explain">Загрузите рисунок и нажмите «Определить формулу».</div>
         </div>
       </div>
       <div class="col"><div class="cw"><canvas id="c1" width="600" height="400"></canvas></div></div>
     </div>
+    <div class="stitle">Арт-аналоги с такой же геометрией</div>
+    <div class="cards" id="cards"><div class="hint">Здесь появятся карточки: удмуртский знак и мировой шедевр.</div></div>
   </div>
 
   <div class="pnl" id="t2">
@@ -104,7 +113,7 @@ footer{text-align:center;color:var(--m);font-size:12px;padding:14px;font-style:i
       <button class="act gld" id="rndB">Случайный узор</button>
       <button class="act grn" id="dlB">Скачать</button>
     </div>
-    <div class="stitle">Удмуртские мотивы (нажмите, чтобы добавить в центр)</div>
+    <div class="stitle">Удмуртские мотивы (нажмите, чтобы добавить)</div>
     <div class="motifs" id="mot">
       <button class="mb" data-m="rhomb">Ромб</button>
       <button class="mb" data-m="star8">Звезда 8-луч.</button>
@@ -114,7 +123,7 @@ footer{text-align:center;color:var(--m);font-size:12px;padding:14px;font-style:i
       <button class="mb" data-m="step">Ступени</button>
     </div>
     <div class="cw"><canvas id="c2" width="600" height="600"></canvas></div>
-    <p class="hint" style="margin-top:8px">Рисуйте пальцем или мышкой, либо ставьте мотивы — они размножаются по осям.</p>
+    <p class="hint" style="margin-top:8px">Рисуйте пальцем или мышкой, либо ставьте мотивы.</p>
   </div>
 
   <div class="pnl" id="t3">
@@ -127,14 +136,11 @@ footer{text-align:center;color:var(--m);font-size:12px;padding:14px;font-style:i
     <div class="grd" id="qGr"></div>
   </div>
 </main>
-<footer>Урок геометрии • 8 класс • Осевая, центральная и поворотная симметрия • Удмуртский орнамент</footer>
-
+<footer>Урок геометрии • 8 класс • Сканер арт-аналогов • Удмуртский орнамент</footer>
 <script>
-(function(){
+  (function(){
 "use strict";
 var $=function(id){return document.getElementById(id);};
-
-/* Вкладки */
 var tbs=document.querySelectorAll('.tb'), pns=document.querySelectorAll('.pnl');
 for(var i=0;i<tbs.length;i++){(function(b){
   b.onclick=function(){
@@ -144,85 +150,142 @@ for(var i=0;i<tbs.length;i++){(function(b){
   };
 })(tbs[i]);}
 
-/* Вкладка 1 */
-var c1=$('c1'), x1=c1.getContext('2d'), img=null, heat=false;
-
+var c1=$('c1'), x1=c1.getContext('2d'), img=null;
 function drawBase(){
   if(!img)return false;
-  var W=c1.width,H=c1.height; x1.clearRect(0,0,W,H); x1.fillStyle='#120c0a'; x1.fillRect(0,0,W,H);
+  var W=c1.width,H=c1.height;
+  x1.clearRect(0,0,W,H); x1.fillStyle='#120c0a'; x1.fillRect(0,0,W,H);
   var iw=img.naturalWidth||img.width||0, ih=img.naturalHeight||img.height||0;
   if(!iw||!ih)return false;
   var s=Math.min(W/iw,H/ih);
   x1.drawImage(img,(W-iw*s)/2,(H-ih*s)/2,iw*s,ih*s); return true;
 }
-
-function calcSym(axisX){
-  var W=c1.width,H=c1.height, d;
-  try{d=x1.getImageData(0,0,W,H).data;}catch(e){return -1;}
-  var sum=0,cnt=0,maxD=Math.sqrt(3)*255;
-  var ht=x1.createImageData(W,H), hd=ht.data;
-  for(var y=0;y<H;y++)for(var x=0;x<W;x++){
-    var mx=2*axisX-x, i=(y*W+x)*4;
+function getData(){ if(!drawBase())return null; try{return x1.getImageData(0,0,c1.width,c1.height);}catch(e){return null;} }
+function symScore(data,W,H,axisX){
+  var d=data.data,sum=0,cnt=0,maxD=Math.sqrt(3)*255;
+  for(var y=0;y<H;y+=2)for(var x=0;x<W;x+=2){
+    var mx=2*axisX-x;
     if(mx>=0&&mx<W){
-      var j=(y*W+mx)*4, dr=d[i]-d[j], dg=d[i+1]-d[j+1], db=d[i+2]-d[j+2];
-      var dist=Math.sqrt(dr*dr+dg*dg+db*db); sum+=dist; cnt++;
-      var t=Math.min(1,dist/maxD*2.2);
-      hd[i]=255*t; hd[i+1]=255*(1-t); hd[i+2]=40; hd[i+3]=220;
-    }else{hd[i]=60;hd[i+1]=60;hd[i+2]=90;hd[i+3]=60;}
+      var i=(y*W+x)*4,j=(y*W+mx)*4;
+      var dr=d[i]-d[j],dg=d[i+1]-d[j+1],db=d[i+2]-d[j+2];
+      sum+=Math.sqrt(dr*dr+dg*dg+db*db); cnt++;
+    }
   }
-  var avg=cnt?sum/cnt:0, sim=Math.max(0,100*(1-avg/(maxD*0.55)));
-  return {sim:sim, ht:ht};
+  var avg=cnt?sum/cnt:0;
+  return Math.max(0,100*(1-avg/(maxD*0.55)));
 }
-
-function showSym(){
-  if(!img){$('symI').textContent='—';drawBase();return;}
-  if(!drawBase()){$('symI').textContent='—';return;}
-  var W=c1.width,H=c1.height, ax=Math.round(W*(parseInt($('axS').value,10)/100));
-  var r=calcSym(ax); if(r.sim<0)return;
-  $('symI').textContent=r.sim.toFixed(1)+'%';
-  $('symH').textContent=r.sim>90?'Отлично! Изображение почти идеально симметрично.':(r.sim>70?'Почти симметрично: попробуйте сдвинуть ось.':'Симметрия нарушена. Найдите ось с максимальным индексом.');
-  x1.strokeStyle='rgba(255,255,255,.85)'; x1.lineWidth=2; x1.setLineDash([8,6]);
-  x1.beginPath(); x1.moveTo(ax,0); x1.lineTo(ax,H); x1.stroke(); x1.setLineDash([]);
-  if(heat){
-    var tc=document.createElement('canvas'); tc.width=W; tc.height=H;
-    tc.getContext('2d').putImageData(r.ht,0,0);
-    x1.globalAlpha=0.55; x1.drawImage(tc,0,0); x1.globalAlpha=1;
+function rotScore(data,W,H,angle){
+  var src=document.createElement('canvas'); src.width=W; src.height=H;
+  src.getContext('2d').putImageData(data,0,0);
+  var tmp=document.createElement('canvas'); tmp.width=W; tmp.height=H;
+  var g=tmp.getContext('2d');
+  g.fillStyle='#120c0a'; g.fillRect(0,0,W,H);
+  g.translate(W/2,H/2); g.rotate(angle); g.translate(-W/2,-H/2);
+  g.drawImage(src,0,0);
+  var rd; try{rd=g.getImageData(0,0,W,H).data;}catch(e){return 0;}
+  var d=data.data,sum=0,cnt=0,maxD=Math.sqrt(3)*255;
+  for(var y=0;y<H;y+=3)for(var x=0;x<W;x+=3){
+    var i=(y*W+x)*4;
+    var dr=d[i]-rd[i],dg=d[i+1]-rd[i+1],db=d[i+2]-rd[i+2];
+    sum+=Math.sqrt(dr*dr+dg*dg+db*db); cnt++;
   }
+  var avg=cnt?sum/cnt:0;
+  return Math.max(0,100*(1-avg/(maxD*0.55)));
 }
-
-function makeDemo(){
+function makeDemo(type){
   var c=document.createElement('canvas'); c.width=600; c.height=400; var g=c.getContext('2d');
   g.fillStyle='#1a1210'; g.fillRect(0,0,600,400);
-  g.fillStyle='#c8372d'; g.beginPath(); g.moveTo(300,60); g.lineTo(380,200); g.lineTo(300,340); g.lineTo(220,200); g.closePath(); g.fill();
-  g.fillStyle='#d9a441'; g.beginPath(); g.arc(240,150,30,0,Math.PI*2); g.arc(360,150,30,0,Math.PI*2); g.fill();
-  g.fillStyle='#f7efe2'; g.beginPath(); g.arc(300,260,18,0,Math.PI*2); g.fill();
+  if(type==='rhomb'){
+    g.fillStyle='#c8372d'; g.beginPath(); g.moveTo(300,60); g.lineTo(380,200); g.lineTo(300,340); g.lineTo(220,200); g.closePath(); g.fill();
+    g.fillStyle='#d9a441'; g.beginPath(); g.arc(240,150,30,0,Math.PI*2); g.arc(360,150,30,0,Math.PI*2); g.fill();
+    g.fillStyle='#f7efe2'; g.beginPath(); g.arc(300,260,18,0,Math.PI*2); g.fill();
+  } else {
+    g.translate(300,200);
+    for(var i=0;i<6;i++){
+      g.save(); g.rotate(i*Math.PI/3);
+      g.strokeStyle='#f7efe2'; g.lineWidth=4;
+      g.beginPath(); g.moveTo(0,0); g.lineTo(0,-140); g.stroke();
+      g.beginPath(); g.moveTo(-30,-70); g.lineTo(0,-90); g.lineTo(30,-70); g.stroke();
+      g.restore();
+    }
+    g.fillStyle='#d9a441'; g.beginPath(); g.arc(0,0,14,0,Math.PI*2); g.fill();
+  }
   return c;
 }
-
-$('demoB').onclick=function(){ img=makeDemo(); showSym(); };
-$('axS').oninput=function(){ $('axV').textContent=this.value+'%'; showSym(); };
-$('heatB').onclick=function(){ heat=!heat; this.textContent=heat?'Выключить тепловую карту':'Включить тепловую карту'; showSym(); };
-$('bestB').onclick=function(){
-  if(!img)return; var W=c1.width, best=-1, bx=W/2;
-  for(var x=Math.round(W*0.2);x<=Math.round(W*0.8);x+=8){
-    drawBase(); var r=calcSym(x); if(r.sim>best){best=r.sim;bx=x;}
+function scan(){
+  var fEl=$('formula'), eEl=$('explain');
+  if(!img){eEl.textContent='Сначала загрузите фото или пример.';return;}
+  var data=getData(); if(!data){eEl.textContent='Не удалось прочитать пиксели.';return;}
+  var W=c1.width,H=c1.height;
+  var axisX=Math.round(W*(parseInt($('axS').value,10)/100));
+  var vert=symScore(data,W,H,axisX);
+  var rot180=rotScore(data,W,H,Math.PI);
+  var rot90=rotScore(data,W,H,Math.PI/2);
+  var rot60=rotScore(data,W,H,Math.PI/3);
+  var rot45=rotScore(data,W,H,Math.PI/4);
+  var parts=[];
+  if(vert>75)parts.push('осевая симметрия');
+  if(rot180>70)parts.push('центральная симметрия');
+  var order=0;
+  if(rot90>70)order=4; else if(rot60>70)order=3; else if(rot45>70)order=8;
+  if(order)parts.push('поворотная симметрия порядка '+order);
+  fEl.textContent=parts.length?parts.join(', '):'симметрия не выражена';
+  eEl.textContent='Ось: '+vert.toFixed(0)+'%. Поворот 180°: '+rot180.toFixed(0)+'%. Поворот 90°: '+rot90.toFixed(0)+'%.';
+  renderCards(parts);
+}
+function renderCards(parts){
+  var box=$('cards'); box.innerHTML='';
+  var list=[];
+  var hasAxis=parts.indexOf('осевая симметрия')>=0;
+  var hasRot=parts.some(function(p){return p.indexOf('поворотная')>=0;});
+  var hasCenter=parts.indexOf('центральная симметрия')>=0;
+  if(hasRot){
+    list.push({sub:'Удмуртский знак',title:'Толэзь (лунница)',text:'Солярный знак луны у удмуртов. Строится на повороте и отражении.',q:'Почему в народных узорах используют поворотную симметрию?',draw:drawUdmurtLuna});
+    list.push({sub:'Мировое искусство',title:'Витраж-роза',text:'Готическая роза — поворотная симметрия высокого порядка.',q:'Сколько осей у витражной розы?',draw:drawRose});
+  } else if(hasAxis){
+    list.push({sub:'Удмуртский узор',title:'Ромб — основа узора',text:'Ромб символизирует плодородие и землю, имеет 2 или 4 оси.',q:'Почему ромб удобен для орнамента?',draw:drawRhomb});
+    list.push({sub:'Мировое искусство',title:'Гравюра Эшера',text:'Эшер использовал отражения и повороты для замощения плоскости.',q:'Какие симметрии использует Эшер?',draw:drawEscher});
+  } else if(hasCenter){
+    list.push({sub:'Архитектура',title:'Орнамент Альгамбры',text:'Стены Альгамбры покрыты узорами с центральной и поворотной симметрией.',q:'Найдите предмет с центральной симметрией.',draw:drawAlhambra});
+  } else {
+    list.push({sub:'Совет',title:'Попробуйте дорисовать',text:'Симметрия не выражена. Нарисуйте ромб или снежинку и просканируйте снова.',q:'Какая фигура с осью симметрии вам нравится?',draw:drawStar});
   }
-  var pct=Math.round(bx/W*100); $('axS').value=pct; $('axV').textContent=pct+'%'; showSym();
-};
+  list.forEach(function(item){
+    var d=document.createElement('div'); d.className='card';
+    var sub=document.createElement('div'); sub.className='sub'; sub.textContent=item.sub;
+    var h=document.createElement('h4'); h.textContent=item.title;
+    var cv=document.createElement('canvas'); cv.width=240; cv.height=160;
+    var g=cv.getContext('2d'); g.fillStyle='#120c0a'; g.fillRect(0,0,240,160);
+    item.draw(g,240,160);
+    var p=document.createElement('p'); p.textContent=item.text;
+    var q=document.createElement('div'); q.className='qmark'; q.textContent='Вопрос: '+item.q;
+    d.appendChild(sub); d.appendChild(h); d.appendChild(cv); d.appendChild(p); d.appendChild(q);
+    box.appendChild(d);
+  });
+}
+function drawRhomb(g,w,h){ g.translate(w/2,h/2); g.strokeStyle='#c8372d'; g.lineWidth=4; g.beginPath(); g.moveTo(0,-60); g.lineTo(45,0); g.lineTo(0,60); g.lineTo(-45,0); g.closePath(); g.stroke(); g.strokeStyle='#d9a441'; g.lineWidth=2; g.beginPath(); g.moveTo(0,-40); g.lineTo(30,0); g.lineTo(0,40); g.lineTo(-30,0); g.closePath(); g.stroke(); }
+function drawUdmurtLuna(g,w,h){ g.translate(w/2,h/2); g.strokeStyle='#d9a441'; g.lineWidth=3; for(var i=0;i<8;i++){ g.save(); g.rotate(i*Math.PI/4); g.beginPath(); g.arc(0,-30,18,0,Math.PI*2); g.stroke(); g.restore(); } g.fillStyle='#c8372d'; g.beginPath(); g.arc(0,0,10,0,Math.PI*2); g.fill(); }
+function drawRose(g,w,h){ g.translate(w/2,h/2); g.strokeStyle='#d9a441'; g.lineWidth=2; for(var i=0;i<12;i++){ g.save(); g.rotate(i*Math.PI/6); g.beginPath(); g.moveTo(0,0); g.lineTo(0,-60); g.stroke(); g.restore(); } g.beginPath(); g.arc(0,0,18,0,Math.PI*2); g.stroke(); }
+function drawEscher(g,w,h){ g.translate(w/2,h/2); g.strokeStyle='#c8372d'; g.lineWidth=2; for(var i=-2;i<=2;i++){ g.beginPath(); g.moveTo(i*25,-60); g.lineTo(i*25+20,60); g.stroke(); } g.strokeStyle='#d9a441'; for(var j=-2;j<=2;j++){ g.beginPath(); g.moveTo(-60,j*25); g.lineTo(60,j*25+15); g.stroke(); } }
+function drawAlhambra(g,w,h){ g.translate(w/2,h/2); g.strokeStyle='#d9a441'; g.lineWidth=2; for(var i=0;i<4;i++){ g.save(); g.rotate(i*Math.PI/2); g.beginPath(); g.moveTo(0,0); g.lineTo(0,-55); g.lineTo(20,-35); g.lineTo(0,-15); g.stroke(); g.restore(); } }
+function drawStar(g,w,h){ g.translate(w/2,h/2); g.strokeStyle='#f7efe2'; g.lineWidth=2; for(var i=0;i<5;i++){ var a=i*Math.PI*2/5-Math.PI/2; g.beginPath(); g.moveTo(0,0); g.lineTo(Math.cos(a)*55,Math.sin(a)*55); g.stroke(); } }
+
+$('demoB').onclick=function(){ img=makeDemo('rhomb'); scan(); };
+$('snowB').onclick=function(){ img=makeDemo('snow'); scan(); };
+$('axS').oninput=function(){ $('axV').textContent=this.value+'%'; scan(); };
+$('scanB').onclick=scan;
 $('fIn').onchange=function(e){
   var f=e.target.files&&e.target.files[0]; if(!f)return;
   var rd=new FileReader();
   rd.onload=function(ev){
     var im=new Image();
-    im.onload=function(){ img=im; showSym(); };
+    im.onload=function(){ img=im; scan(); };
     im.onerror=function(){ $('fErr').textContent='Формат не поддерживается (HEIC?). Выберите JPG/PNG.'; $('fErr').style.display='block'; };
     im.src=ev.target.result;
   };
   rd.readAsDataURL(f);
 };
-
-/* Вкладка 2 */
-var c2=$('c2'), x2=c2.getContext('2d'), col='#c8372d', drw=false, lp=null;
+    var c2=$('c2'), x2=c2.getContext('2d'), col='#c8372d', drw=false, lp=null;
 (function(){
   var cs=['#c8372d','#d9a441','#f7efe2','#7a8a2e','#e04b3a','#a87b1f','#3a2820'], p=$('pal');
   for(var i=0;i<cs.length;i++){(function(c){
@@ -231,38 +294,38 @@ var c2=$('c2'), x2=c2.getContext('2d'), col='#c8372d', drw=false, lp=null;
     p.appendChild(s);
   })(cs[i]);}
 })();
-
 function clrOrn(){
   x2.fillStyle='#120c0a'; x2.fillRect(0,0,c2.width,c2.height);
   x2.strokeStyle='rgba(217,164,65,.12)'; x2.lineWidth=1;
-  x2.beginPath(); x2.moveTo(c2.width/2,0); x2.lineTo(c2.width/2,c2.height); x2.moveTo(0,c2.height/2); x2.lineTo(c2.width,c2.height/2); x2.stroke();
+  x2.beginPath(); x2.moveTo(c2.width/2,0); x2.lineTo(c2.width/2,c2.height);
+  x2.moveTo(0,c2.height/2); x2.lineTo(c2.width,c2.height/2); x2.stroke();
 }
 function trPt(px,py,cx,cy,a,rf){
   var x=px-cx,y=py-cy; if(rf)x=-x; var cs=Math.cos(a),sn=Math.sin(a);
   return {x:x*cs-y*sn+cx,y:x*sn+y*cs+cy};
 }
 function drSeg(xa,ya,xb,yb){
-  var W=c2.width,H=c2.height,cx=W/2,cy=H/2, n=+$('nAx').value, md=$('mMd').value, sz=+$('bS').value, bA=Math.PI*2/n;
+  var W=c2.width,H=c2.height,cx=W/2,cy=H/2,n=+$('nAx').value,md=$('mMd').value,sz=+$('bS').value,bA=Math.PI*2/n;
   x2.strokeStyle=col; x2.lineWidth=sz; x2.lineCap='round'; x2.lineJoin='round';
   for(var i=0;i<n;i++){
     var a=i*bA;
     if(md==='kaleido'){
-      var p1=trPt(xa,ya,cx,cy,a,false), p2=trPt(xb,yb,cx,cy,a,false);
+      var p1=trPt(xa,ya,cx,cy,a,false),p2=trPt(xb,yb,cx,cy,a,false);
       x2.beginPath(); x2.moveTo(p1.x,p1.y); x2.lineTo(p2.x,p2.y); x2.stroke();
       p1=trPt(xa,ya,cx,cy,a,true); p2=trPt(xb,yb,cx,cy,a,true);
       x2.beginPath(); x2.moveTo(p1.x,p1.y); x2.lineTo(p2.x,p2.y); x2.stroke();
     } else if(md==='mirror'){
-      var q1=trPt(xa,ya,cx,cy,0,true), q2=trPt(xb,yb,cx,cy,0,true);
+      var q1=trPt(xa,ya,cx,cy,0,true),q2=trPt(xb,yb,cx,cy,0,true);
       x2.beginPath(); x2.moveTo(q1.x,q1.y); x2.lineTo(q2.x,q2.y); x2.stroke();
       x2.beginPath(); x2.moveTo(xa,ya); x2.lineTo(xb,yb); x2.stroke();
     } else {
-      var r1=trPt(xa,ya,cx,cy,a,false), r2=trPt(xb,yb,cx,cy,a,false);
+      var r1=trPt(xa,ya,cx,cy,a,false),r2=trPt(xb,yb,cx,cy,a,false);
       x2.beginPath(); x2.moveTo(r1.x,r1.y); x2.lineTo(r2.x,r2.y); x2.stroke();
     }
   }
 }
 function pt(e){
-  var r=c2.getBoundingClientRect(), sx=c2.width/r.width, sy=c2.height/r.height, cx,cy;
+  var r=c2.getBoundingClientRect(),sx=c2.width/r.width,sy=c2.height/r.height,cx,cy;
   if(e.touches&&e.touches[0]){cx=e.touches[0].clientX;cy=e.touches[0].clientY;}else{cx=e.clientX;cy=e.clientY;}
   return {x:(cx-r.left)*sx,y:(cy-r.top)*sy};
 }
@@ -271,9 +334,8 @@ function mv(e){if(!drw)return;e.preventDefault();var p=pt(e);drSeg(lp.x,lp.y,p.x
 function en(){drw=false;lp=null;}
 c2.addEventListener('mousedown',st); c2.addEventListener('mousemove',mv); window.addEventListener('mouseup',en);
 c2.addEventListener('touchstart',st,{passive:false}); c2.addEventListener('touchmove',mv,{passive:false}); window.addEventListener('touchend',en);
-
-function drMot(type,x,y,sz){
-  var n=+$('nAx').value, md=$('mMd').value, cx=c2.width/2, cy=c2.height/2, bA=Math.PI*2/n;
+    function drMot(type,x,y,sz){
+  var n=+$('nAx').value,md=$('mMd').value,cx=c2.width/2,cy=c2.height/2,bA=Math.PI*2/n;
   function at(px,py,a,rf){
     x2.save(); var p=trPt(px,py,cx,cy,a,rf); x2.translate(p.x,p.y); x2.rotate(a);
     x2.strokeStyle=col; x2.lineWidth=Math.max(2,+$('bS').value); x2.lineCap='round';
@@ -285,38 +347,41 @@ function drMot(type,x,y,sz){
     else if(type==='step'){x2.beginPath();x2.moveTo(-sz,sz/2);x2.lineTo(-sz/2,sz/2);x2.lineTo(-sz/2,0);x2.lineTo(0,0);x2.lineTo(0,-sz/2);x2.lineTo(sz/2,-sz/2);x2.stroke();}
     x2.restore();
   }
-  for(var i=0;i<n;i++){var a=i*bA;
+  for(var i=0;i<n;i++){
+    var a=i*bA;
     if(md==='kaleido'){at(x,y,a,false);at(x,y,a,true);}
     else if(md==='mirror'){at(x,y,0,false);at(x,y,0,true);}
     else at(x,y,a,false);
   }
 }
 var mbs=document.querySelectorAll('.mb');
-for(var m=0;m<mbs.length;m++){(function(b){ b.onclick=function(){ drMot(b.getAttribute('data-m'),c2.width/2,c2.height/2,90); }; })(mbs[m]);}
+for(var m=0;m<mbs.length;m++){(function(b){
+  b.onclick=function(){ drMot(b.getAttribute('data-m'),c2.width/2,c2.height/2,90); };
+})(mbs[m]);}
 
 $('clrB').onclick=clrOrn;
 $('rndB').onclick=function(){
-  clrOrn(); var ms=['rhomb','star8','zigzag','duck','cross','step'], cs=['#c8372d','#d9a441','#f7efe2','#7a8a2e'];
+  clrOrn();
+  var ms=['rhomb','star8','zigzag','duck','cross','step'],cs=['#c8372d','#d9a441','#f7efe2','#7a8a2e'];
   for(var i=0;i<3;i++){ col=cs[Math.floor(Math.random()*cs.length)]; drMot(ms[Math.floor(Math.random()*ms.length)],c2.width/2,c2.height/2,60+Math.random()*80); }
 };
-$('dlB').onclick=function(){ try{ var a=document.createElement('a'); a.download='udmurt-ornament.png'; a.href=c2.toDataURL('image/png'); a.click(); }catch(e){alert('Ошибка');} };
+$('dlB').onclick=function(){
+  try{ var a=document.createElement('a'); a.download='udmurt-ornament.png'; a.href=c2.toDataURL('image/png'); a.click(); }
+  catch(e){ alert('Не удалось скачать'); }
+};
 $('bS').oninput=function(){ $('bV').textContent=this.value; };
-
-/* Вкладка 3: тест */
-var QS=[
- {q:'Какая фигура имеет осевую симметрию?',o:['Разносторонний треугольник','Равнобедренный треугольник','Параллелограмм','Произвольный четырёхугольник'],c:1,e:'Равнобедренный симметричен относительно высоты.'},
- {q:'Центральная симметрия — это...',o:['Отражение','Поворот на 180°','Поворот на 90°','Сдвиг'],c:1,e:'Поворот на 180° вокруг центра.'},
- {q:'Сколько осей симметрии у квадрата?',o:['1','2','4','8'],c:2,e:'4 оси: 2 диагонали и 2 средние линии.'},
- {q:'Поворотная симметрия порядка 6 — угол?',o:['30°','45°','60°','90°'],c:2,e:'360°/6 = 60°.'},
- {q:'Для центрально-симметричной фигуры верно:',o:['Всегда есть ось','Центр — середина AA\'','Не может быть окружностью','Обязательно треугольник'],c:1,e:'Центр — середина отрезка между точкой и образом.'},
- {q:'Удмуртский узор часто строится на основе...',o:['Круга','Ромба','Овала','Трапеции'],c:1,e:'Ромб — главный мотив удмуртского орнамента.'},
- {q:'Сколько осей у равностороннего треугольника?',o:['1','2','3','6'],c:2,e:'У равностороннего треугольника 3 оси.'},
- {q:'Удмуртский орнамент с 4 осями имеет угол поворота...',o:['45°','90°','180°','60°'],c:1,e:'Порядок 4: 360°/4 = 90°.'}
+    var QS=[
+  {q:'Какая фигура имеет осевую симметрию?',o:['Разносторонний треугольник','Равнобедренный треугольник','Параллелограмм','Произвольный четырёхугольник'],c:1,e:'Равнобедренный симметричен относительно высоты.'},
+  {q:'Центральная симметрия — это...',o:['Отражение','Поворот на 180°','Поворот на 90°','Сдвиг'],c:1,e:'Поворот на 180° вокруг центра.'},
+  {q:'Сколько осей симметрии у квадрата?',o:['1','2','4','8'],c:2,e:'4 оси: 2 диагонали и 2 средние линии.'},
+  {q:'Поворотная симметрия порядка 6 — угол?',o:['30°','45°','60°','90°'],c:2,e:'360°/6 = 60°.'},
+  {q:'Для центрально-симметричной фигуры верно:',o:['Всегда есть ось','Центр — середина AA\'','Не может быть окружностью','Обязательно треугольник'],c:1,e:'Центр — середина отрезка между точкой и образом.'},
+  {q:'Удмуртский узор часто строится на основе...',o:['Круга','Ромба','Овала','Трапеции'],c:1,e:'Ромб — главный мотив удмуртского орнамента.'},
+  {q:'Сколько осей у равностороннего треугольника?',o:['1','2','3','6'],c:2,e:'У равностороннего треугольника 3 оси.'},
+  {q:'Удмуртский орнамент с 4 осями имеет угол поворота...',o:['45°','90°','180°','60°'],c:1,e:'Порядок 4: 360°/4 = 90°.'}
 ];
 var curQs=[], ans=0, sc=0;
-
 function shuf(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;} return a; }
-
 function startQuiz(){
   curQs=shuf(QS); ans=0; sc=0;
   $('qSc').textContent=''; $('qGr').textContent=''; $('qPr').textContent='Вопрос 1 из '+curQs.length;
@@ -331,8 +396,10 @@ function startQuiz(){
         if(d.getAttribute('data-done'))return; d.setAttribute('data-done','1'); ans++;
         var os=d.getElementsByClassName('opt');
         for(var k=0;k<os.length;k++)os[k].classList.add('dis');
-        if(oi===it.c){o.className='opt ok'; sc++;} else {o.className='opt no'; for(var k=0;k<os.length;k++){ if(os[k].textContent===it.o[it.c]) os[k].className='opt ok'; }}
-        var fb=document.createElement('div'); fb.className='fb'; fb.textContent=(oi===it.c?'Верно! ':'Неверно. ')+it.e; d.appendChild(fb);
+        if(oi===it.c){o.className='opt ok'; sc++;}
+        else{o.className='opt no'; for(var k=0;k<os.length;k++){ if(os[k].textContent===it.o[it.c]) os[k].className='opt ok'; }}
+        var fb=document.createElement('div'); fb.className='fb';
+        fb.textContent=(oi===it.c?'Верно! ':'Неверно. ')+it.e; d.appendChild(fb);
         $('qPr').textContent='Отвечено: '+ans+' из '+curQs.length;
         if(ans===curQs.length) finishQuiz();
       };
@@ -341,18 +408,18 @@ function startQuiz(){
     box.appendChild(d);
   })(curQs[i],i);}
 }
-
 function finishQuiz(){
   var pct=sc/curQs.length*100, gr;
-  if(pct>=90) gr='5 (отлично)'; else if(pct>=70) gr='4 (хорошо)'; else if(pct>=50) gr='3 (удовл.)'; else gr='2 (нужно повторить)';
+  if(pct>=90) gr='5 (отлично)';
+  else if(pct>=70) gr='4 (хорошо)';
+  else if(pct>=50) gr='3 (удовл.)';
+  else gr='2 (нужно повторить)';
   $('qSc').textContent='Правильных ответов: '+sc+' из '+curQs.length+' ('+Math.round(pct)+'%)';
   $('qGr').innerHTML='Оценка: <span>'+gr+'</span>';
 }
-
 $('rB').onclick=startQuiz;
 
-/* Старт */
-clrOrn(); img=makeDemo(); showSym(); startQuiz();
+clrOrn(); img=makeDemo('rhomb'); scan(); startQuiz();
 })();
 </script>
 </body>
