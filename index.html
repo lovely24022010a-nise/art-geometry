@@ -528,3 +528,22 @@ clrOrn(); img=makeDemo('rhomb'); scan(); startQuiz();
 </script>
 </body>
 </html>
+<script>
+window.addEventListener('load', function(){
+  var sb = document.getElementById('scanB');
+  if(sb) sb.style.display = 'none';
+  try {
+    if(typeof scan === 'function' && document.getElementById('c1')) {
+      scan();
+    }
+  } catch(e) { console.log('scan error:', e); }
+  var demo = document.getElementById('demoB');
+  if(demo) demo.addEventListener('click', function(){
+    setTimeout(function(){ try{ scan(); }catch(e){} }, 100);
+  });
+  var snow = document.getElementById('snowB');
+  if(snow) snow.addEventListener('click', function(){
+    setTimeout(function(){ try{ scan(); }catch(e){} }, 100);
+  });
+});
+</script>
